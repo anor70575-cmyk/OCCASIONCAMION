@@ -3,7 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nordine — Camions & Engins d'occasion</title>
+  <title>Camions et engins d'occasion à l'export, départ France — Nordine</title>
+  <meta name="description" content="Camions et engins de chantier d'occasion au départ de France : porte-engins, bennes, malaxeurs, tracteurs routiers. Used trucks and construction machinery from France.">
+  <link rel="canonical" href="https://usedtruckandmachinery.fr/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Nordine Camions &amp; Engins d'occasion">
+  <meta property="og:title" content="Camions et engins d'occasion, départ France">
+  <meta property="og:description" content="Porte-engins, bennes, malaxeurs, tracteurs routiers. Used trucks and construction machinery from France.">
+  <meta property="og:url" content="https://usedtruckandmachinery.fr/">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
@@ -53,6 +60,8 @@
     .brand .name { font-size: 1.6rem; font-weight: 700; color: var(--gold-400); }
     .brand .tag { font-size: 0.8rem; color: var(--ash-300); text-transform: none; letter-spacing: 0; font-family: 'Inter', sans-serif; }
     .contact-pill { display: flex; align-items: center; gap: 0.9rem; background: rgba(11,22,38,0.85); border: 1px solid rgba(245,195,59,0.35); border-radius: 999px; padding: 0.6rem 1.1rem; backdrop-filter: blur(6px); }
+    .contact-pill { flex-wrap: wrap; max-width: 100%; }
+    @media (max-width: 600px) { .contact-pill { border-radius: 18px; } .contact-pill .divider { display: none; } .contact-pill .num { flex-basis: 100%; } }
     .contact-pill .num { font-family: 'JetBrains Mono', monospace; font-weight: 500; font-size: 1rem; color: var(--paper); text-decoration: none; }
     .contact-pill .divider { color: var(--ash-500); }
     .wa-chip { display: inline-flex; align-items: center; gap: 0.4rem; background: var(--whatsapp); color: #04240f; font-weight: 700; font-size: 0.82rem; padding: 0.4rem 0.85rem; border-radius: 999px; text-decoration: none; white-space: nowrap; }
@@ -82,7 +91,16 @@
     .specs span { background: var(--navy-950); border: 1px solid var(--navy-700); color: var(--ash-300); padding: 0.22rem 0.7rem; border-radius: 999px; font-size: 0.78rem; font-family: 'JetBrains Mono', monospace; text-transform: none; }
     .price { font-family: 'Oswald', sans-serif; font-size: 1.5rem; font-weight: 700; color: var(--gold-400); margin-bottom: 0.9rem; }
     .sold-price { text-decoration: line-through; color: var(--ash-500); font-size: 1.1rem; margin-right: 0.5rem; }
-    .card-actions { display: flex; gap: 0.6rem; }
+    .card-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+    .card-actions .btn { flex: 1 1 calc(50% - 0.6rem); white-space: nowrap; }
+    .btn-tel { background: var(--gold-400); color: #1a1300; }
+    .card-actions .btn-tel, .card-actions .btn-detail { flex-basis: 100%; }
+    .btn.btn-wa-appel { background: transparent; color: var(--whatsapp); border: 1px solid var(--whatsapp); }
+    .btn-tel:hover, .btn-wa-appel:hover { filter: brightness(1.08); }
+    .detail-contact { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+    .detail-contact .btn { flex: 0 1 auto; padding: 0.9rem 1.6rem; font-size: 0.95rem; }
+    .main-img { position: relative; }
+    .photo-num { position: absolute; left: 12px; bottom: 12px; background: rgba(6,12,23,0.86); color: var(--gold-400); font-weight: 700; font-size: 0.92rem; padding: 0.35rem 0.8rem; border-radius: 999px; font-family: 'JetBrains Mono', monospace; }
     .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.65rem 1rem; border-radius: 999px; font-weight: 600; font-size: 0.85rem; text-decoration: none; border: none; cursor: pointer; font-family: 'Inter', sans-serif; }
     .btn-detail { background: var(--navy-700); color: var(--paper); }
     .btn-detail:hover { background: #24405f; }
@@ -108,8 +126,10 @@
     .hidden { display: none; }
     .empty-state { text-align: center; padding: 3rem 1rem; color: var(--ash-500); border: 1px dashed var(--navy-700); border-radius: var(--radius-lg); }
     .footer { text-align: center; padding: 2.4rem 1rem; color: var(--ash-500); border-top: 1px solid var(--navy-800); font-size: 0.85rem; }
+    [data-tel] { white-space: nowrap; }
     .footer a { color: var(--gold-400); text-decoration: none; }
     @media (max-width: 640px) { .contact-pill { width: 100%; justify-content: space-between; } .thumbnails { flex-direction: row; } }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
@@ -120,34 +140,32 @@
           <span class="name">NORDINE</span>
           <span class="tag">Camions & Engins d'occasion</span>
         </div>
-        <div class="contact-pill">
-          <a class="num" href="tel:+33774670686">+33 7 74 67 06 86</a>
+        <div class="contact-pill hidden" data-besoin-tel>
+          <a class="num" data-tel href="#"></a>
           <span class="divider">•</span>
-          <a class="wa-chip" href="https://wa.me/33774670686" target="_blank" rel="noopener">WhatsApp</a>
-          <span class="divider">•</span>
+          <a class="wa-chip hidden" data-besoin-wa data-wa href="#" target="_blank" rel="noopener">WhatsApp</a>
+          <a class="wa-chip hidden" data-wa-appel href="#" target="_blank" rel="noopener">Appel WhatsApp</a>
+          <span class="divider hidden" data-besoin-wa>•</span>
           <span class="open-247">24h/24 · 7j/7</span>
         </div>
       </div>
       <h1 class="hero-title">Camions & engins d'occasion, <em>vérifiés et prêts au départ.</em></h1>
-      <p class="hero-sub">Porte-engins, bennes, malaxeurs, tracteurs routiers — sélectionnés, contrôlés, disponibles au départ France.</p>
-      <div class="lang-banner">
+      <p class="hero-sub">Porte-engins, bennes, malaxeurs, tracteurs routiers — sélectionnés, contrôlés, disponibles au départ France.<br><span lang="en">Used trucks and construction machinery, available from France.</span></p>
+      <div class="lang-banner hidden" data-besoin-wa>
         <div class="flags">
           <img src="https://flagcdn.com/w40/fr.png" alt="Français">
           <img src="https://flagcdn.com/w40/gb.png" alt="Anglais">
           <img src="https://flagcdn.com/w40/sa.png" alt="Arabe">
-          <img src="https://flagcdn.com/w40/de.png" alt="Allemand">
           <img src="https://flagcdn.com/w40/es.png" alt="Espagnol">
-          <img src="https://flagcdn.com/w40/it.png" alt="Italien">
           <img src="https://flagcdn.com/w40/pt.png" alt="Portugais">
           <img src="https://flagcdn.com/w40/nl.png" alt="Néerlandais">
-          <img src="https://flagcdn.com/w40/tr.png" alt="Turc">
-          <img src="https://flagcdn.com/w40/ro.png" alt="Roumain">
           <img src="https://flagcdn.com/w40/pl.png" alt="Polonais">
+          <img src="https://flagcdn.com/w40/ua.png" alt="Ukrainien">
           <img src="https://flagcdn.com/w40/ru.png" alt="Russe">
         </div>
         <div class="msg">
-          <strong>Celia répond 24h/24 sur WhatsApp — texte ou vocal, dans votre langue.</strong>
-          <small>Celia is available 24/7 on WhatsApp — text or voice, in your language. سيليا متاحة على واتساب على مدار الساعة — كتابةً أو صوتيًا، بلغتك.</small>
+          <strong>Adam, notre assistant virtuel, répond au téléphone 24h/24. Vous pouvez aussi écrire à Nordine sur WhatsApp.</strong>
+          <small>Adam, our virtual assistant, answers the phone 24/7. You can also message Nordine on WhatsApp. يجيب مساعدنا الافتراضي آدم على الهاتف على مدار الساعة، ويمكنكم أيضًا مراسلة نوردين عبر واتساب.</small>
         </div>
       </div>
     </div>
@@ -167,8 +185,8 @@
     </div>
   </main>
   <footer class="footer">
-    Nordine Camions & Engins d'occasion — <a href="tel:+33774670686">+33 7 74 67 06 86</a> · <a href="https://wa.me/33774670686" target="_blank" rel="noopener">WhatsApp</a>
-    <br><span style="color: var(--gold-400); font-family: 'Oswald', sans-serif; letter-spacing: 0.03em;">Celia répond 24h/24 · 7j/7</span>
+    Nordine Camions & Engins d'occasion<span class="hidden" data-besoin-tel> — <a data-tel href="#"></a><span class="hidden" data-besoin-wa> · <a data-wa href="#" target="_blank" rel="noopener">WhatsApp</a></span></span>
+    <br><span class="hidden" data-besoin-wa style="color: var(--gold-400); font-family: 'Oswald', sans-serif; letter-spacing: 0.03em;">Adam répond au téléphone 24h/24 · 7j/7</span>
   </footer>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
@@ -190,7 +208,30 @@
     });
   </script>
   <script>
-    const WHATSAPP = '33774670686';
+    // >>> NUMÉROS : écrire entre les guillemets, format '33612345678'. Vide = rien d'affiché.
+    const TELEPHONE = '33754909909';
+    const WHATSAPP = '33754909909';
+    // Bouton « Appel WhatsApp » : mettre false s'il ne marche pas.
+    const APPEL_WHATSAPP = true;
+    if (TELEPHONE) {
+      const lisible = '+' + TELEPHONE.replace(/^33(\d{3})(\d{3})(\d{3})$/, '33 $1 $2 $3');
+      document.querySelectorAll('[data-tel]').forEach(a => { a.href = 'tel:+' + TELEPHONE; a.textContent = lisible; });
+      document.querySelectorAll('[data-besoin-tel]').forEach(e => e.classList.remove('hidden'));
+    }
+    if (WHATSAPP) {
+      document.querySelectorAll('[data-wa]').forEach(a => { a.href = 'https://wa.me/' + WHATSAPP; });
+      document.querySelectorAll('[data-besoin-wa]').forEach(e => e.classList.remove('hidden'));
+      if (APPEL_WHATSAPP) {
+        document.querySelectorAll('[data-wa-appel]').forEach(a => { a.href = 'https://wa.me/call/' + WHATSAPP; a.classList.remove('hidden'); });
+      }
+    }
+    const NUMERO = '+' + TELEPHONE.replace(/^33(\d{3})(\d{3})(\d{3})$/, '33 $1 $2 $3');
+    function contactHtml(v) {
+      if (v.vendu) return '';
+      return (WHATSAPP ? `<a class="btn btn-wa" href="${waLink(v)}" target="_blank" rel="noopener">WhatsApp</a>` : '')
+        + (WHATSAPP && APPEL_WHATSAPP ? `<a class="btn btn-wa-appel" href="https://wa.me/call/${WHATSAPP}" target="_blank" rel="noopener">Appel WhatsApp</a>` : '')
+        + (TELEPHONE ? `<a class="btn btn-tel" href="tel:+${TELEPHONE}">Appeler ${NUMERO}</a>` : '');
+    }
     let vehicles = [];
     window.__setVehicles = function (list) {
       vehicles = list;
@@ -223,6 +264,7 @@
             <div class="card-img" onclick="showDetail('${v.id}')" style="cursor:pointer">
               <img src="${mainPhoto}" alt="${v.marque} ${v.modele}">
               ${v.vendu ? '<span class="sold-badge">VENDU</span>' : ''}
+              ${TELEPHONE && !v.vendu ? `<span class="photo-num">${NUMERO}</span>` : ''}
             </div>
             <div class="card-content">
               <div class="card-title" onclick="showDetail('${v.id}')" style="cursor:pointer">${v.marque} ${v.modele}</div>
@@ -230,7 +272,7 @@
               <div class="price">${priceHtml}</div>
               <div class="card-actions">
                 <button class="btn btn-detail" onclick="showDetail('${v.id}')">Détails</button>
-                ${!v.vendu ? `<a class="btn btn-wa" href="${waLink(v)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+                ${contactHtml(v)}
               </div>
             </div>
           </div>
@@ -251,7 +293,7 @@
         <div class="detail-page">
           <h2>${v.marque} ${v.modele} (${v.annee})</h2>
           <div class="gallery">
-            <div class="main-img" id="main-image-container"><img src="${v.photos[0]}" id="main-image"></div>
+            <div class="main-img" id="main-image-container"><img src="${v.photos[0]}" id="main-image">${TELEPHONE && !v.vendu ? `<span class="photo-num">${NUMERO}</span>` : ''}</div>
             ${v.photos.length > 1 ? `<div class="thumbnails" id="thumbnails">${thumbsHtml}</div>` : ''}
           </div>
           <div class="specs-grid">
@@ -262,7 +304,7 @@
           </div>
           <p class="detail-desc">${v.description || ''}</p>
           <div class="detail-price">${v.vendu ? 'VENDU' : Number(v.prix).toLocaleString() + ' €'}</div>
-          ${!v.vendu ? `<a href="${waLink(v)}" target="_blank" rel="noopener" class="whatsapp-btn">📲 WhatsApp direct</a>` : ''}
+          <div class="detail-contact">${contactHtml(v)}</div>
         </div>
       `;
     };
