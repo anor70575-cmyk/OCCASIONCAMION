@@ -211,8 +211,8 @@
     // >>> NUMÉROS : écrire entre les guillemets, format '33612345678'. Vide = rien d'affiché.
     const TELEPHONE = '33754909909';
     const WHATSAPP = '33754909909';
-    // Bouton « Appel WhatsApp » : mettre false s'il ne marche pas.
-    const APPEL_WHATSAPP = true;
+    // Bouton « Appel WhatsApp » : false = cache (Adam ne peut pas decrocher les appels WhatsApp).
+    const APPEL_WHATSAPP = false;
     if (TELEPHONE) {
       const lisible = '+' + TELEPHONE.replace(/^33(\d{3})(\d{3})(\d{3})$/, '33 $1 $2 $3');
       document.querySelectorAll('[data-tel]').forEach(a => { a.href = 'tel:+' + TELEPHONE; a.textContent = lisible; });
