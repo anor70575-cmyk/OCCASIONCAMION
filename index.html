@@ -211,12 +211,12 @@
   </script>
   <script>
     // >>> NUMÉROS : écrire entre les guillemets, format '33612345678'. Vide = rien d'affiché.
-    const TELEPHONE = '33754909909';
+    const TELEPHONE = '33974995914';
     const WHATSAPP = '33774670686';
     // Bouton « Appel WhatsApp » : false = cache (Adam ne peut pas decrocher les appels WhatsApp).
     const APPEL_WHATSAPP = false;
     if (TELEPHONE) {
-      const lisible = '+' + TELEPHONE.replace(/^33(\d{3})(\d{3})(\d{3})$/, '33 $1 $2 $3');
+      const lisible = '+' + TELEPHONE.replace(/^33(\d)(\d{2})(\d{2})(\d{2})(\d{2})$/, '33 $1 $2 $3 $4 $5');
       document.querySelectorAll('[data-tel]').forEach(a => { a.href = 'tel:+' + TELEPHONE; a.textContent = (a.dataset.prefixe || '') + lisible; });
       document.querySelectorAll('[data-besoin-tel]').forEach(e => e.classList.remove('hidden'));
     }
@@ -227,7 +227,7 @@
         document.querySelectorAll('[data-wa-appel]').forEach(a => { a.href = 'https://wa.me/call/' + WHATSAPP; a.classList.remove('hidden'); });
       }
     }
-    const NUMERO = '+' + TELEPHONE.replace(/^33(\d{3})(\d{3})(\d{3})$/, '33 $1 $2 $3');
+    const NUMERO = '+' + TELEPHONE.replace(/^33(\d)(\d{2})(\d{2})(\d{2})(\d{2})$/, '33 $1 $2 $3 $4 $5');
     function contactHtml(v) {
       if (v.vendu) return '';
       return (WHATSAPP ? `<a class="btn btn-wa" href="${waLink(v)}" target="_blank" rel="noopener">WhatsApp</a>` : '')
