@@ -107,6 +107,9 @@
     .btn-detail:hover { background: #24405f; }
     .btn-wa { background: var(--whatsapp); color: #04240f; }
     .btn-wa:hover { filter: brightness(1.08); }
+    .btn-msg { background: #0866ff; color: #fff; }
+    .btn-msg:hover { filter: brightness(1.12); }
+    .wa-chip.msg-chip { background: #0866ff; color: #fff; }
     .back-btn { display: inline-flex; align-items: center; gap: 0.4rem; background: none; border: 1px solid var(--navy-700); color: var(--ash-300); padding: 0.55rem 1.1rem; border-radius: 999px; cursor: pointer; font-size: 0.85rem; margin: 2rem 0 1.4rem; font-family: 'Inter', sans-serif; }
     .back-btn:hover { border-color: var(--gold-400); color: var(--gold-400); }
     .detail-page { background: var(--navy-800); border: 1px solid var(--navy-700); border-radius: 28px; padding: 2rem; margin-bottom: 4rem; }
@@ -146,6 +149,7 @@
           <a class="num btn-tel" data-tel data-prefixe="📞 Appeler " href="#"></a>
           <span class="divider">•</span>
           <a class="wa-chip hidden" data-besoin-wa data-wa href="#" target="_blank" rel="noopener">WhatsApp</a>
+          <a class="wa-chip msg-chip hidden" data-msg href="#" target="_blank" rel="noopener">Messenger</a>
           <a class="wa-chip hidden" data-wa-appel href="#" target="_blank" rel="noopener">Appel WhatsApp</a>
           <span class="divider hidden" data-besoin-wa>•</span>
           <span class="open-247">24h/24 · 7j/7</span>
@@ -166,8 +170,8 @@
           <img src="https://flagcdn.com/w40/ru.png" alt="Russe">
         </div>
         <div class="msg">
-          <strong>Adam, notre assistant virtuel, répond au téléphone 24h/24. Vous pouvez aussi écrire à Nordine sur WhatsApp.</strong>
-          <small>Adam, our virtual assistant, answers the phone 24/7. You can also message Nordine on WhatsApp. يجيب مساعدنا الافتراضي آدم على الهاتف على مدار الساعة، ويمكنكم أيضًا مراسلة نوردين عبر واتساب.</small>
+          <strong>Adam, notre assistant virtuel, répond au téléphone 24h/24. Vous pouvez aussi écrire à Nordine sur WhatsApp ou Messenger.</strong>
+          <small>Adam, our virtual assistant, answers the phone 24/7. You can also message Nordine on WhatsApp or Messenger. يجيب مساعدنا الافتراضي آدم على الهاتف على مدار الساعة، ويمكنكم أيضًا مراسلة نوردين عبر واتساب أو ماسنجر.</small>
         </div>
       </div>
     </div>
@@ -187,7 +191,7 @@
     </div>
   </main>
   <footer class="footer">
-    Nordine Camions & Engins d'occasion<span class="hidden" data-besoin-tel> — <a data-tel href="#"></a><span class="hidden" data-besoin-wa> · <a data-wa href="#" target="_blank" rel="noopener">WhatsApp</a></span></span>
+    Nordine Camions & Engins d'occasion<span class="hidden" data-besoin-tel> — <a data-tel href="#"></a><span class="hidden" data-besoin-wa> · <a data-wa href="#" target="_blank" rel="noopener">WhatsApp</a></span><span> · <a class="hidden" data-msg href="#" target="_blank" rel="noopener">Messenger</a></span></span>
     <br><span class="hidden" data-besoin-wa style="color: var(--gold-400); font-family: 'Oswald', sans-serif; letter-spacing: 0.03em;">Adam répond au téléphone 24h/24 · 7j/7</span>
   </footer>
   <script type="module">
@@ -213,6 +217,8 @@
     // >>> NUMÉROS : écrire entre les guillemets, format '33612345678'. Vide = rien d'affiché.
     const TELEPHONE = '33974995914';
     const WHATSAPP = '33774670686';
+    // Page Facebook des camions : identifiant de la page. Vide = pas de bouton Messenger.
+    const MESSENGER = '61597941037004';
     // Bouton « Appel WhatsApp » : false = cache (Adam ne peut pas decrocher les appels WhatsApp).
     const APPEL_WHATSAPP = false;
     if (TELEPHONE) {
@@ -227,10 +233,14 @@
         document.querySelectorAll('[data-wa-appel]').forEach(a => { a.href = 'https://wa.me/call/' + WHATSAPP; a.classList.remove('hidden'); });
       }
     }
+    if (MESSENGER) {
+      document.querySelectorAll('[data-msg]').forEach(a => { a.href = 'https://m.me/' + MESSENGER; a.classList.remove('hidden'); });
+    }
     const NUMERO = '+' + TELEPHONE.replace(/^33(\d)(\d{2})(\d{2})(\d{2})(\d{2})$/, '33 $1 $2 $3 $4 $5');
     function contactHtml(v) {
       if (v.vendu) return '';
       return (WHATSAPP ? `<a class="btn btn-wa" href="${waLink(v)}" target="_blank" rel="noopener">WhatsApp</a>` : '')
+        + (MESSENGER ? `<a class="btn btn-msg" href="https://m.me/${MESSENGER}" target="_blank" rel="noopener">Messenger</a>` : '')
         + (WHATSAPP && APPEL_WHATSAPP ? `<a class="btn btn-wa-appel" href="https://wa.me/call/${WHATSAPP}" target="_blank" rel="noopener">Appel WhatsApp</a>` : '')
         + (TELEPHONE ? `<a class="btn btn-tel" href="tel:+${TELEPHONE}">Appeler ${NUMERO}</a>` : '');
     }
