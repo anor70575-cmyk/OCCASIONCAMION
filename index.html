@@ -155,8 +155,8 @@
           <span class="open-247">24h/24 · 7j/7</span>
         </div>
       </div>
-      <h1 class="hero-title">Camions & engins d'occasion, <em>vérifiés et prêts au départ.</em></h1>
-      <p class="hero-sub">Porte-engins, bennes, malaxeurs, tracteurs routiers — sélectionnés, contrôlés, disponibles au départ France.<br><span lang="en">Used trucks and construction machinery, available from France.</span></p>
+      <h1 class="hero-title">Camions & engins d'occasion, <em>vendus en l'état, départ France.</em></h1>
+      <p class="hero-sub">Porte-engins, bennes, malaxeurs, tracteurs routiers. Véhicules vendus en l'état, sans garantie commerciale : venez les voir, ou envoyez quelqu'un les contrôler avant de payer.<br><span lang="en">Used trucks and machinery from France, sold as is, without commercial warranty. You can send someone to inspect the vehicle before paying.</span></p>
       <div class="lang-banner hidden" data-besoin-wa>
         <div class="flags">
           <img src="https://flagcdn.com/w40/fr.png" alt="Français">
@@ -215,7 +215,7 @@
   </script>
   <script>
     // >>> NUMÉROS : écrire entre les guillemets, format '33612345678'. Vide = rien d'affiché.
-    const TELEPHONE = '33974995914';
+    const TELEPHONE = '33972130360';
     const WHATSAPP = '33774670686';
     // Page Facebook des camions : identifiant de la page. Vide = pas de bouton Messenger.
     const MESSENGER = '1473569952513685';
@@ -337,6 +337,7 @@
             <div class="spec-item"><strong>Boîte</strong><span>${v.boite || '—'}</span></div>
           </div>
           <p class="detail-desc">${v.description || ''}</p>
+          ${v.vendu ? '' : `<p class="detail-desc"><small>Vendu en l'état, départ France. · Sold as is, from France.</small></p>`}
           <div class="detail-price">${v.vendu ? 'VENDU' : Number(v.prix).toLocaleString() + ' €'}</div>
           <div class="detail-contact">${contactHtml(v)}</div>
         </div>
@@ -381,11 +382,11 @@
     (() => {
       const URL_CHAT = 'https://n8n.usedtruckandmachinery.fr/webhook/8d724911-633f-4abe-9bad-ca76e962ec87/chat';
       const T = {
-        fr: ['Adam, assistant virtuel', 'Bonjour 👋 Vous cherchez un camion ou un engin ? Écrivez dans votre langue.', 'Votre message', "Réponses d'un assistant virtuel. Vos coordonnées servent uniquement à vous recontacter.", 'Désolé, le chat ne répond pas. Écrivez à Nordine sur WhatsApp ou appelez le +33 754 909 909.'],
-        en: ['Adam, virtual assistant', 'Hello 👋 Looking for a truck or a machine? Write in your language.', 'Your message', 'Replies come from a virtual assistant. Your contact details are only used to get back to you.', 'Sorry, the chat is not responding. Message Nordine on WhatsApp or call +33 754 909 909.'],
-        ar: ['آدم، مساعد افتراضي', 'مرحبًا 👋 هل تبحث عن شاحنة أو آلية؟ اكتب بلغتك.', 'رسالتك', 'الردود من مساعد افتراضي. تُستخدم بياناتك فقط لمعاودة الاتصال بك.', 'عذرًا، الدردشة لا تستجيب. راسل نوردين عبر واتساب أو اتصل على \u2066+33\u00a0754\u00a0909\u00a0909\u2069.'],
-        es: ['Adam, asistente virtual', 'Hola 👋 ¿Busca un camión o una máquina? Escriba en su idioma.', 'Su mensaje', 'Responde un asistente virtual. Sus datos solo se usan para contactarle.', 'Lo sentimos, el chat no responde. Escriba a Nordine por WhatsApp o llame al +33 754 909 909.'],
-        pt: ['Adam, assistente virtual', 'Olá 👋 Procura um camião ou uma máquina? Escreva na sua língua.', 'A sua mensagem', 'Responde um assistente virtual. Os seus dados servem apenas para o contactar.', 'Lamentamos, o chat não responde. Escreva ao Nordine no WhatsApp ou ligue +33 754 909 909.']
+        fr: ['Adam, assistant virtuel', 'Bonjour 👋 Vous cherchez un camion ou un engin ? Écrivez dans votre langue.', 'Votre message', "Réponses d'un assistant virtuel. Vos coordonnées servent uniquement à vous recontacter.", 'Désolé, le chat ne répond pas. Écrivez à Nordine sur WhatsApp ou appelez le +33 9 72 13 03 60.'],
+        en: ['Adam, virtual assistant', 'Hello 👋 Looking for a truck or a machine? Write in your language.', 'Your message', 'Replies come from a virtual assistant. Your contact details are only used to get back to you.', 'Sorry, the chat is not responding. Message Nordine on WhatsApp or call +33 9 72 13 03 60.'],
+        ar: ['آدم، مساعد افتراضي', 'مرحبًا 👋 هل تبحث عن شاحنة أو آلية؟ اكتب بلغتك.', 'رسالتك', 'الردود من مساعد افتراضي. تُستخدم بياناتك فقط لمعاودة الاتصال بك.', 'عذرًا، الدردشة لا تستجيب. راسل نوردين عبر واتساب أو اتصل على \u2066+33\u00a09\u00a072\u00a013\u00a003\u00a060\u2069.'],
+        es: ['Adam, asistente virtual', 'Hola 👋 ¿Busca un camión o una máquina? Escriba en su idioma.', 'Su mensaje', 'Responde un asistente virtual. Sus datos solo se usan para contactarle.', 'Lo sentimos, el chat no responde. Escriba a Nordine por WhatsApp o llame al +33 9 72 13 03 60.'],
+        pt: ['Adam, assistente virtual', 'Olá 👋 Procura um camião ou uma máquina? Escreva na sua língua.', 'A sua mensagem', 'Responde um assistente virtual. Os seus dados servem apenas para o contactar.', 'Lamentamos, o chat não responde. Escreva ao Nordine no WhatsApp ou ligue +33 9 72 13 03 60.']
       };
       const t = T[(navigator.language || 'en').slice(0, 2).toLowerCase()] || T.en;
       const $ = id => document.getElementById(id);
