@@ -225,6 +225,7 @@
       <div class="card">
         <h2>Ajouter / modifier un véhicule</h2>
         <form id="vehicleForm">
+          <p id="refInfo" style="color:var(--gold-400); font-weight:700; margin-bottom:1rem;"></p>
           <div class="row">
             <div class="form-group">
               <label>Marque *</label>
@@ -276,6 +277,7 @@
             </small>
             <div id="preCropPreview"></div>
             <button type="button" id="startCropBtn" class="hidden" onclick="startCropQueue()">Recadrer →</button>
+            <button type="button" id="keepAllBtn" class="hidden" onclick="garderEntieres()">✓ Garder les photos entières</button>
             <div id="photoPreviews"></div>
           </div>
 
@@ -393,8 +395,42 @@
         const data = snap.val() || {};
         vehicles = Object.values(data);
         renderList();
+        afficherRef();
+        completerRefs();
       });
     }
+
+    // ---------- Références : NC-101, NC-102... ----------
+    const numeroRef = v => Number((String((v && v.ref) || '').match(/^NC-(\d{2,5})$/) || [])[1] || 0);
+    function prochaineRef() {
+      let garde = 0; try { garde = Number(localStorage.getItem('derniereRef')) || 0; } catch (e) {}
+      return Math.max(100, garde, ...vehicles.map(numeroRef)) + 1;
+    }
+    function retenirRef(n) { try { localStorage.setItem('derniereRef', String(n)); } catch (e) {} }
+    let refsEnCours = false;
+    // Les véhicules déjà en ligne sans référence en reçoivent une automatiquement.
+    async function completerRefs() {
+      if (refsEnCours) return;
+      refsEnCours = true;
+      try {
+        for (const v of vehicles.filter(v => !numeroRef(v))) {
+          const n = prochaineRef();
+          await updateVehicleFields(v.id, { ref: 'NC-' + n });
+          v.ref = 'NC-' + n; retenirRef(n);
+        }
+      } catch (e) { console.error(e); }
+      refsEnCours = false;
+      afficherRef();
+    }
+    function afficherRef() {
+      const v = vehicles.find(v => v.id === document.getElementById('editId').value);
+      document.getElementById('refInfo').textContent = v ? 'Référence : ' + (v.ref || '—') : 'Nouvelle référence : NC-' + prochaineRef();
+    }
+    window.copierLien = async function (ref, btn) {
+      const lien = 'https://usedtruckandmachinery.fr/?ref=' + ref;
+      try { await navigator.clipboard.writeText(lien); const t = btn.textContent; btn.textContent = '✓ Lien copié'; setTimeout(() => btn.textContent = t, 2000); }
+      catch (e) { prompt('Copie ce lien :', lien); }
+    };
 
     async function saveVehicle(vehicle) {
       const { db, ref, set } = window.__fb;
@@ -420,10 +456,11 @@
       list.innerHTML = vehicles.map(v => `
         <div class="vehicle-item">
           <div class="info">
-            <strong>${v.marque} ${v.modele}</strong> (${v.annee}) — ${Number(v.prix).toLocaleString()} €
+            ${v.ref ? `<span style="color:var(--gold-400)">${v.ref}</span> · ` : ''}<strong>${v.marque} ${v.modele}</strong> (${v.annee}) — ${Number(v.prix).toLocaleString()} €
             ${v.vendu ? '<span class="sold-badge">VENDU</span>' : ''}
           </div>
           <div class="actions">
+            ${v.ref ? `<button type="button" class="secondary" onclick="copierLien('${v.ref}', this)">Copier le lien</button>` : ''}
             <button type="button" onclick="editVehicle('${v.id}')">Modifier</button>
             <button type="button" onclick="toggleSold('${v.id}')">${v.vendu ? 'Remettre en vente' : 'Marquer vendu'}</button>
             <button type="button" class="danger" onclick="deleteVehicle('${v.id}')">Supprimer</button>
@@ -485,6 +522,7 @@
       if (cropQueue.length === 0) {
         container.innerHTML = '';
         startBtn.classList.add('hidden');
+        document.getElementById('keepAllBtn').classList.add('hidden');
         return;
       }
 
@@ -499,6 +537,7 @@
       }).join('');
 
       startBtn.classList.remove('hidden');
+      document.getElementById('keepAllBtn').classList.remove('hidden');
       startBtn.textContent = cropQueue.length > 1
         ? `Recadrer ces ${cropQueue.length} photos →`
         : 'Recadrer cette photo →';
@@ -509,8 +548,32 @@
       renderPreCropPreview();
     };
 
+    // Un seul bouton : toutes les photos choisies sont gardées entières (réduites pour le site).
+    window.garderEntieres = async function () {
+      const btn = document.getElementById('keepAllBtn'), texte = btn.textContent, files = cropQueue;
+      btn.disabled = true;
+      for (let i = 0; i < files.length; i++) {
+        btn.textContent = `Photo ${i + 1} sur ${files.length}...`;
+        try {
+          const img = new Image();
+          img.src = await readFileAsDataURL(files[i]);
+          await img.decode();
+          const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          currentPhotos.push(c.toDataURL('image/jpeg', 0.8));
+        } catch (e) { alert(`"${files[i].name}" ne peut pas être lue. Photo ignorée.`); }
+      }
+      btn.disabled = false; btn.textContent = texte;
+      cropQueue = []; cropIndex = 0;
+      renderPreCropPreview();
+      renderPhotoPreviews();
+    };
+
     window.startCropQueue = function () {
       cropIndex = 0;
+      document.getElementById('keepAllBtn').classList.add('hidden');
       document.getElementById('preCropPreview').innerHTML = '';
       document.getElementById('startCropBtn').classList.add('hidden');
       openCropModal();
@@ -680,8 +743,12 @@
 
       const id = document.getElementById('editId').value || 'v_' + Date.now();
 
+      const ancien = vehicles.find(v => v.id === id);
+      const ref = ancien && numeroRef(ancien) ? ancien.ref : 'NC-' + prochaineRef();
+
       const vehicle = {
         id,
+        ref,
         marque: document.getElementById('marque').value,
         modele: document.getElementById('modele').value,
         annee: document.getElementById('annee').value,
@@ -700,6 +767,7 @@
 
       try {
         await saveVehicle(vehicle);
+        retenirRef(Math.max(numeroRef(vehicle), prochaineRef() - 1));
       } catch (err) {
         alert('Erreur lors de l\'enregistrement : ' + err.message + '\n\nVérifie ta connexion internet et réessaie.');
         submitBtn.disabled = false;
@@ -725,8 +793,9 @@
       document.getElementById('vendu').checked = !!v.vendu;
       document.getElementById('description').value = v.description || '';
       document.getElementById('editId').value = v.id;
-      currentPhotos = [...v.photos];
+      currentPhotos = [...(v.photos || [])];
       renderPhotoPreviews();
+      afficherRef();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -754,12 +823,14 @@
     window.clearForm = function () {
       document.getElementById('vehicleForm').reset();
       document.getElementById('editId').value = '';
+      afficherRef();
       currentPhotos = [];
       renderPhotoPreviews();
       cropQueue = [];
       cropIndex = 0;
       document.getElementById('preCropPreview').innerHTML = '';
       document.getElementById('startCropBtn').classList.add('hidden');
+      document.getElementById('keepAllBtn').classList.add('hidden');
       finishCropQueue();
     };
   </script>

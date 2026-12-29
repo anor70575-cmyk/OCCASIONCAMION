@@ -237,21 +237,41 @@
       document.querySelectorAll('[data-msg]').forEach(a => { a.href = 'https://m.me/' + MESSENGER; a.classList.remove('hidden'); });
     }
     const NUMERO = '+' + TELEPHONE.replace(/^33(\d)(\d{2})(\d{2})(\d{2})(\d{2})$/, '33 $1 $2 $3 $4 $5');
+    // Référence du véhicule (créée dans la page d'administration), par exemple NC-101.
+    const refDe = v => /^NC-\d{2,5}$/.test(v.ref || '') ? v.ref : '';
+    // Message déjà écrit pour le client, dans la langue de son téléphone.
+    const PHRASES = {
+      fr: 'Bonjour, je suis intéressé par ce véhicule :', en: 'Hello, I am interested in this vehicle:', ar: 'السلام عليكم، أنا مهتم بهذه الشاحنة:',
+      es: 'Hola, me interesa este vehículo:', pt: 'Olá, tenho interesse neste veículo:', it: 'Buongiorno, sono interessato a questo veicolo:',
+      de: 'Guten Tag, ich interessiere mich für dieses Fahrzeug:', nl: 'Hallo, ik heb interesse in dit voertuig:', pl: 'Dzień dobry, interesuje mnie ten pojazd:',
+      ro: 'Bună ziua, mă interesează acest vehicul:', tr: 'Merhaba, bu araçla ilgileniyorum:', ru: 'Здравствуйте, меня интересует этот автомобиль:'
+    };
+    function messageDe(v) {
+      const debut = PHRASES[(navigator.language || 'en').slice(0, 2).toLowerCase()] || PHRASES.en;
+      return `${debut} ${v.marque} ${v.modele} (${v.annee})` + (refDe(v) ? ` - Réf. ${refDe(v)}` : '');
+    }
+    window.demanderAdam = id => { const v = vehicles.find(v => v.id === id); if (v && window.__ouvrirChat) window.__ouvrirChat(messageDe(v)); };
     function contactHtml(v) {
       if (v.vendu) return '';
       return (WHATSAPP ? `<a class="btn btn-wa" href="${waLink(v)}" target="_blank" rel="noopener">WhatsApp</a>` : '')
-        + (MESSENGER ? `<a class="btn btn-msg" href="https://m.me/${MESSENGER}" target="_blank" rel="noopener">Messenger</a>` : '')
+        + (MESSENGER ? `<a class="btn btn-msg" href="https://m.me/${MESSENGER}?text=${encodeURIComponent(messageDe(v))}${refDe(v) ? '&ref=' + refDe(v) : ''}" target="_blank" rel="noopener">Messenger</a>` : '')
+        + `<button type="button" class="btn btn-detail" onclick="demanderAdam('${v.id}')">💬 Chat</button>`
         + (WHATSAPP && APPEL_WHATSAPP ? `<a class="btn btn-wa-appel" href="https://wa.me/call/${WHATSAPP}" target="_blank" rel="noopener">Appel WhatsApp</a>` : '')
         + (TELEPHONE ? `<a class="btn btn-tel" href="tel:+${TELEPHONE}">Appeler ${NUMERO}</a>` : '');
     }
     let vehicles = [];
     window.__setVehicles = function (list) {
       vehicles = list;
+      const premier = !vehiclesLoaded;
       vehiclesLoaded = true;
       renderGrid();
+      // Lien direct vers un véhicule : https://usedtruckandmachinery.fr/?ref=NC-101
+      const demande = new URLSearchParams(location.search).get('ref');
+      const cible = premier && demande && vehicles.find(v => refDe(v) && refDe(v) === demande.toUpperCase());
+      if (cible) showDetail(cible.id);
     };
     function waLink(v) {
-      const msg = encodeURIComponent(`Bonjour, je suis intéressé par le ${v.marque} ${v.modele} (${v.annee})`);
+      const msg = encodeURIComponent(messageDe(v));
       return `https://wa.me/${WHATSAPP}?text=${msg}`;
     }
     let vehiclesLoaded = false;
@@ -280,7 +300,7 @@
             </div>
             <div class="card-content">
               <div class="card-title" onclick="showDetail('${v.id}')" style="cursor:pointer">${v.marque} ${v.modele}</div>
-              <div class="specs"><span>${v.annee}</span><span>${v.km}</span></div>
+              <div class="specs">${refDe(v) ? `<span>Réf. ${refDe(v)}</span>` : ''}<span>${v.annee}</span><span>${v.km}</span></div>
               <div class="price">${priceHtml}</div>
               <div class="card-actions">
                 <button class="btn btn-detail" onclick="showDetail('${v.id}')">Détails</button>
@@ -297,6 +317,7 @@
       document.getElementById('grid-view').classList.add('hidden');
       document.getElementById('detail-view').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      try { history.replaceState(null, '', refDe(v) ? '?ref=' + refDe(v) : location.pathname); } catch (e) {}
       let thumbsHtml = '';
       v.photos.forEach((photo, index) => {
         thumbsHtml += `<img src="${photo}" onclick="changeMainImage(this, '${photo}')" class="${index === 0 ? 'active' : ''}">`;
@@ -309,6 +330,7 @@
             ${v.photos.length > 1 ? `<div class="thumbnails" id="thumbnails">${thumbsHtml}</div>` : ''}
           </div>
           <div class="specs-grid">
+            ${refDe(v) ? `<div class="spec-item"><strong>Référence</strong><span>${refDe(v)}</span></div>` : ''}
             <div class="spec-item"><strong>Année</strong><span>${v.annee}</span></div>
             <div class="spec-item"><strong>Kilométrage</strong><span>${v.km}</span></div>
             <div class="spec-item"><strong>Carburant</strong><span>${v.carburant || '—'}</span></div>
@@ -326,6 +348,7 @@
       thumb.classList.add('active');
     };
     window.showGrid = function() {
+      try { history.replaceState(null, '', location.pathname); } catch (e) {}
       document.getElementById('grid-view').classList.remove('hidden');
       document.getElementById('detail-view').classList.add('hidden');
     };
@@ -376,6 +399,7 @@
       $('chat-titre').textContent = t[0]; txt.placeholder = t[2]; txt.setAttribute('aria-label', t[2]); $('chat-info').textContent = t[3];
       bulle(t[1]); fil.forEach(m => bulle(m[0], m[1]));
       const ouvrir = o => { box.hidden = !o; btn.hidden = o; if (o) { msgs.scrollTop = msgs.scrollHeight; txt.focus(); } else btn.focus(); };
+      window.__ouvrirChat = texte => { ouvrir(true); txt.value = texte; };
       btn.onclick = () => ouvrir(true); $('chat-x').onclick = () => ouvrir(false);
       box.addEventListener('keydown', e => { if (e.key === 'Escape') ouvrir(false); });
       form.onsubmit = async e => {
