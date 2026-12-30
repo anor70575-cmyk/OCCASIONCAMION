@@ -112,7 +112,10 @@
     .filtres { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.4rem; }
     .filtres button { min-height: 44px; padding: 0 1.1rem; border-radius: 999px; border: 1px solid var(--navy-700); background: var(--navy-800); color: var(--paper); font: 600 0.88rem 'Inter', sans-serif; cursor: pointer; }
     .filtres button[aria-pressed=true] { background: var(--gold-400); border-color: var(--gold-400); color: #1a1300; }
-    .sold-badge { position: absolute; top: 12px; right: 12px; background: var(--danger); color: white; font-weight: 700; font-size: 0.72rem; padding: 0.3rem 0.8rem; border-radius: 999px; font-family: 'Oswald', sans-serif; letter-spacing: 0.04em; }
+    /* Grand bandeau VENDU en travers de la photo : impossible à manquer. */
+    .vendu-bande { position: absolute; left: -15%; right: -15%; top: 50%; transform: translateY(-50%) rotate(-18deg); background: rgba(200,24,24,0.94); color: #fff; text-align: center; font: 700 clamp(2.1rem, 9vw, 3.1rem)/1.35 'Oswald', system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; border-block: 3px solid #fff; box-shadow: 0 4px 18px rgba(0,0,0,0.5); pointer-events: none; z-index: 2; }
+    .main-img .vendu-bande { font-size: clamp(2.8rem, 9vw, 5rem); }
+    .est-vendu .card-img img, .main-img.est-vendu img { filter: grayscale(0.75) brightness(0.8); }
     .card-content { padding: 1.3rem 1.4rem 1.4rem; }
     .card-title { font-size: 1.12rem; color: var(--paper); font-weight: 600; }
     .specs { display: flex; gap: 0.5rem; margin: 0.7rem 0 0.9rem; flex-wrap: wrap; }
@@ -335,11 +338,11 @@
         const photos = Object.values(v.photos || {}), mainPhoto = photos[0] || '', nb = v.nbPhotos || photos.length;
         const priceHtml = v.vendu ? `<span class="sold-price">${Number(v.prix).toLocaleString()} €</span> ${L.sold}` : `${Number(v.prix).toLocaleString()} €`;
         return `
-          <div class="card">
+          <div class="card${v.vendu ? ' est-vendu' : ''}">
             <div class="card-img" onclick="showDetail('${v.id}')" style="cursor:pointer">
               <div class="flou" style="background-image:url('${mainPhoto}')"></div>
               <img loading="lazy" src="${mainPhoto}" alt="${v.marque} ${v.modele} ${v.annee} - ${L.photo}">
-              ${v.vendu ? `<span class="sold-badge">${L.sold}</span>` : ''}
+              ${v.vendu ? `<span class="vendu-bande">${L.sold}</span>` : ''}
               ${TELEPHONE && !v.vendu ? `<span class="photo-num"><bdi dir="ltr">${NUMERO}</bdi></span>` : ''}
               ${nb > 1 ? `<span class="photo-nb">📷 ${nb}</span>` : ''}
             </div>
@@ -367,7 +370,7 @@
         <div class="detail-page">
           <h2>${v.marque} ${v.modele}${v.annee ? ` (${v.annee})` : ''}</h2>
           <div class="gallery">
-            <div class="main-img" id="main-image-container"><div class="flou" id="main-flou" style="background-image:url('${Object.values(v.photos || {})[0] || ''}')"></div><img src="${Object.values(v.photos || {})[0] || ''}" alt="${v.marque} ${v.modele} ${v.annee} - ${L.photo}" id="main-image">${TELEPHONE && !v.vendu ? `<span class="photo-num"><bdi dir="ltr">${NUMERO}</bdi></span>` : ''}</div>
+            <div class="main-img${v.vendu ? ' est-vendu' : ''}" id="main-image-container">${v.vendu ? `<span class="vendu-bande">${L.sold}</span>` : ''}<div class="flou" id="main-flou" style="background-image:url('${Object.values(v.photos || {})[0] || ''}')"></div><img src="${Object.values(v.photos || {})[0] || ''}" alt="${v.marque} ${v.modele} ${v.annee} - ${L.photo}" id="main-image">${TELEPHONE && !v.vendu ? `<span class="photo-num"><bdi dir="ltr">${NUMERO}</bdi></span>` : ''}</div>
             <div class="thumbnails" id="thumbnails"></div>
           </div>
           <div class="specs-grid">
