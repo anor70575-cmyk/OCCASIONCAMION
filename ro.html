@@ -120,6 +120,7 @@
     .specs { display: flex; gap: 0.5rem; margin: 0.7rem 0 0.9rem; flex-wrap: wrap; }
     .specs span { background: var(--navy-950); border: 1px solid var(--navy-700); color: var(--ash-300); padding: 0.22rem 0.7rem; border-radius: 999px; font-size: 0.78rem; font-family: 'JetBrains Mono', monospace; text-transform: none; }
     .price { font-family: 'Oswald', sans-serif; font-size: 1.5rem; font-weight: 700; color: var(--gold-400); margin-bottom: 0.9rem; }
+    .nego { display: block; font-family: 'Inter', system-ui, sans-serif; font-size: 0.92rem; font-weight: 600; color: var(--paper); margin-top: 0.15rem; }
     .sold-price { text-decoration: line-through; color: var(--ash-500); font-size: 1.1rem; margin-right: 0.5rem; }
     .card-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
     .card-actions .btn { flex: 1 1 calc(50% - 0.6rem); white-space: nowrap; }
@@ -284,7 +285,7 @@
         + (TELEPHONE ? `<a class="btn btn-tel" href="tel:+${TELEPHONE}">${L.call} <bdi dir="ltr">${NUMERO}</bdi></a>` : '');
     }
     const BIENTOT = "Acest vehicul este vândut. Este posibil să avem în curând unul de acest tip: întrebați-ne.";
-    const PAREIL = "Caut unul similar";
+    const NEGO = "Preț negociabil pentru clienți serioși"; const PAREIL = "Caut unul similar";
     const TOUS = "Toate", TYPES = {"tracteur": "Cap tractor", "frigo": "Frigorific", "benne": "Basculantă", "caisse": "Furgon", "ampliroll": "Abroll", "malaxeur": "Betonieră", "semi": "Semiremorcă", "engin": "Utilaj de construcții", "autre": "Altele"};
     let filtre = '';
     window.filtrer = t => { filtre = t; renderGrid(); };
@@ -335,7 +336,7 @@
       const montres = vehicles.filter(v => !filtre || v.type === filtre).sort((a, b) => (a.vendu ? 1 : 0) - (b.vendu ? 1 : 0));
       grid.innerHTML = montres.map(v => {
         const photos = Object.values(v.photos || {}), mainPhoto = photos[0] || '', nb = v.nbPhotos || photos.length;
-        const priceHtml = v.vendu ? `<span class="sold-price">${Number(v.prix).toLocaleString()} €</span> ${L.sold}` : `${Number(v.prix).toLocaleString()} €`;
+        const priceHtml = v.vendu ? `<span class="sold-price">${Number(v.prix).toLocaleString()} €</span> ${L.sold}` : `${Number(v.prix).toLocaleString()} €<span class="nego">${NEGO}</span>`;
         return `
           <div class="card${v.vendu ? ' est-vendu' : ''}">
             <div class="card-img" onclick="showDetail('${v.id}')" style="cursor:pointer">
@@ -381,7 +382,7 @@
           </div>
           <p class="detail-desc" dir="auto">${v.description || ''}</p>
           ${v.vendu ? `<p class="detail-desc"><strong>${BIENTOT}</strong></p>` : `<p class="detail-desc"><small>${L.asis}</small></p>`}
-          <div class="detail-price">${v.vendu ? L.sold : Number(v.prix).toLocaleString() + ' €'}</div>
+          <div class="detail-price">${v.vendu ? L.sold : Number(v.prix).toLocaleString() + ' €<span class="nego">' + NEGO + '</span>'}</div>
           <div class="detail-contact">${contactHtml(v)}</div>
         </div>
       `;
