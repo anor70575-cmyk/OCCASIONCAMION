@@ -226,6 +226,12 @@
         <h2>Ajouter / modifier un véhicule</h2>
         <form id="vehicleForm">
           <p id="refInfo" style="color:var(--gold-400); font-weight:700; margin-bottom:1rem;"></p>
+          <div class="form-group">
+            <label>Type de véhicule *</label>
+            <select id="type" required style="width:100%; min-height:44px; padding:0.6rem; border-radius:10px; background:var(--navy-950); color:var(--paper); border:1px solid var(--navy-700); font-size:1rem;">
+              <option value="">Choisis le type...</option><option value="tracteur">Tracteur routier</option><option value="frigo">Frigorifique</option><option value="benne">Benne</option><option value="caisse">Caisse</option><option value="ampliroll">Ampliroll</option><option value="malaxeur">Malaxeur</option><option value="semi">Semi-remorque</option><option value="engin">Engin de chantier</option><option value="autre">Autre</option>
+            </select>
+          </div>
           <div class="row">
             <div class="form-group">
               <label>Marque *</label>
@@ -387,11 +393,12 @@
 
     // ---------- Références : NC-101, NC-102... ----------
     const numeroRef = v => Number((String((v && v.ref) || '').match(/^NC-(\d{2,5})$/) || [])[1] || 0);
+    const texteRef = n => 'NC-' + String(n).padStart(3, '0');
     function prochaineRef() {
-      let garde = 0; try { garde = Number(localStorage.getItem('derniereRef')) || 0; } catch (e) {}
-      return Math.max(100, garde, ...vehicles.map(numeroRef)) + 1;
+      let garde = 0; try { garde = Number(localStorage.getItem('derniereRef2')) || 0; } catch (e) {}
+      return Math.max(0, garde, ...vehicles.map(numeroRef)) + 1;
     }
-    function retenirRef(n) { try { localStorage.setItem('derniereRef', String(n)); } catch (e) {} }
+    function retenirRef(n) { try { localStorage.setItem('derniereRef2', String(n)); } catch (e) {} }
     let refsEnCours = false;
     // Les véhicules déjà en ligne sans référence en reçoivent une automatiquement.
     async function completerRefs() {
@@ -400,8 +407,8 @@
       try {
         for (const v of vehicles.filter(v => !numeroRef(v))) {
           const n = prochaineRef();
-          await updateVehicleFields(v.id, { ref: 'NC-' + n });
-          v.ref = 'NC-' + n; retenirRef(n);
+          await updateVehicleFields(v.id, { ref: texteRef(n) });
+          v.ref = texteRef(n); retenirRef(n);
         }
       } catch (e) { console.error(e); }
       refsEnCours = false;
@@ -409,7 +416,7 @@
     }
     function afficherRef() {
       const v = vehicles.find(v => v.id === document.getElementById('editId').value);
-      document.getElementById('refInfo').textContent = v ? 'Référence : ' + (v.ref || '—') : 'Nouvelle référence : NC-' + prochaineRef();
+      document.getElementById('refInfo').textContent = v ? 'Référence : ' + (v.ref || '—') : 'Nouvelle référence : ' + texteRef(prochaineRef());
     }
     window.copierLien = async function (ref, btn) {
       const lien = 'https://usedtruckandmachinery.fr/?ref=' + ref;
@@ -729,11 +736,12 @@
       const id = document.getElementById('editId').value || 'v_' + Date.now();
 
       const ancien = vehicles.find(v => v.id === id);
-      const ref = ancien && numeroRef(ancien) ? ancien.ref : 'NC-' + prochaineRef();
+      const ref = ancien && numeroRef(ancien) ? ancien.ref : texteRef(prochaineRef());
 
       const vehicle = {
         id,
         ref,
+        type: document.getElementById('type').value,
         marque: document.getElementById('marque').value,
         modele: document.getElementById('modele').value,
         annee: document.getElementById('annee').value,
@@ -768,6 +776,7 @@
     window.editVehicle = function (id) {
       const v = vehicles.find(v => v.id === id);
       if (!v) return;
+      document.getElementById('type').value = v.type || 'autre';
       document.getElementById('marque').value = v.marque;
       document.getElementById('modele').value = v.modele;
       document.getElementById('annee').value = v.annee;

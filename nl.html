@@ -103,7 +103,15 @@
     .card { background: var(--navy-800); border: 1px solid var(--navy-700); border-radius: var(--radius-lg); overflow: hidden; transition: transform 0.18s ease, border-color 0.18s ease; }
     .card:hover { transform: translateY(-3px); border-color: rgba(245,195,59,0.4); }
     .card-img { position: relative; height: 210px; background: var(--navy-700); overflow: hidden; }
-    .card-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .card-img { height: 240px; }
+    .card-img img, .main-img img { position: relative; width: 100%; height: 100%; object-fit: contain; display: block; }
+    /* Photo floue derrière la vraie photo : pas de bandes vides autour des photos en hauteur. */
+    .flou { position: absolute; inset: -20px; background-size: cover; background-position: center; filter: blur(16px) brightness(0.5); }
+    .photo-nb { position: absolute; right: 12px; bottom: 12px; background: rgba(6,12,23,0.86); color: var(--paper); font-size: 0.8rem; padding: 0.3rem 0.7rem; border-radius: 999px; }
+    .specs .type { background: var(--gold-400); border-color: var(--gold-400); color: #1a1300; font-family: 'Inter', sans-serif; font-weight: 600; }
+    .filtres { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.4rem; }
+    .filtres button { min-height: 44px; padding: 0 1.1rem; border-radius: 999px; border: 1px solid var(--navy-700); background: var(--navy-800); color: var(--paper); font: 600 0.88rem 'Inter', sans-serif; cursor: pointer; }
+    .filtres button[aria-pressed=true] { background: var(--gold-400); border-color: var(--gold-400); color: #1a1300; }
     .sold-badge { position: absolute; top: 12px; right: 12px; background: var(--danger); color: white; font-weight: 700; font-size: 0.72rem; padding: 0.3rem 0.8rem; border-radius: 999px; font-family: 'Oswald', sans-serif; letter-spacing: 0.04em; }
     .card-content { padding: 1.3rem 1.4rem 1.4rem; }
     .card-title { font-size: 1.12rem; color: var(--paper); font-weight: 600; }
@@ -135,7 +143,8 @@
     .detail-page h2 { font-size: 1.9rem; color: var(--paper); margin-bottom: 1.4rem; }
     .gallery { display: flex; gap: 1rem; margin-bottom: 1.8rem; flex-wrap: wrap; }
     .main-img { flex: 3; min-width: 260px; border-radius: 18px; overflow: hidden; max-height: 400px; background: var(--navy-700); }
-    .main-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .main-img { height: 400px; }
+    @media (max-width: 640px) { .main-img { height: 330px; flex-basis: 100%; } .detail-page { padding: 1.2rem; } }
     .thumbnails { flex: 1; min-width: 100px; display: flex; flex-direction: row; gap: 0.6rem; flex-wrap: wrap; }
     .thumbnails img { width: 90px; height: 90px; object-fit: cover; border-radius: 12px; cursor: pointer; border: 2px solid transparent; opacity: 0.75; }
     .thumbnails img.active { border-color: var(--gold-400); opacity: 1; }
@@ -204,6 +213,7 @@
         <h2>Onze voertuigen</h2>
         <span class="count" id="vehicle-count"></span>
       </div>
+      <div class="filtres" id="filtres"></div>
       <div class="vehicle-grid" id="vehicle-grid"></div>
     </div>
     <div id="detail-view" class="hidden">
@@ -278,7 +288,7 @@
     };
     function messageDe(v) {
       const debut = PHRASES[PAGE === 'fr' ? (navigator.language || 'fr').slice(0, 2).toLowerCase() : PAGE] || PHRASES.en;
-      return `${debut} ${v.marque} ${v.modele} (${v.annee})` + (refDe(v) ? ` - Réf. ${refDe(v)}` : '');
+      return `${debut} ${v.marque} ${v.modele}${v.annee ? ` (${v.annee})` : ''}` + (refDe(v) ? ` - Réf. ${refDe(v)}` : '');
     }
     window.demanderAdam = id => { const v = vehicles.find(v => v.id === id); if (v && window.__ouvrirChat) window.__ouvrirChat(messageDe(v)); };
     function contactHtml(v) {
@@ -289,6 +299,9 @@
         + (WHATSAPP && APPEL_WHATSAPP ? `<a class="btn btn-wa-appel" href="https://wa.me/call/${WHATSAPP}" target="_blank" rel="noopener">Appel WhatsApp</a>` : '')
         + (TELEPHONE ? `<a class="btn btn-tel" href="tel:+${TELEPHONE}">${L.call} <bdi dir="ltr">${NUMERO}</bdi></a>` : '');
     }
+    const TOUS = "Alle", TYPES = {"tracteur": "Trekker", "frigo": "Koelwagen", "benne": "Kipper", "caisse": "Gesloten bak", "ampliroll": "Haakarm", "malaxeur": "Betonmixer", "semi": "Oplegger", "engin": "Bouwmachine", "autre": "Overig"};
+    let filtre = '';
+    window.filtrer = t => { filtre = t; renderGrid(); };
     let vehicles = [];
     window.__setVehicles = function (list) {
       vehicles = list;
@@ -321,19 +334,26 @@
         grid.parentElement.insertAdjacentHTML('beforeend', `<div class="empty-state">${L.none}</div>`);
         return;
       }
-      grid.innerHTML = vehicles.map(v => {
-        const mainPhoto = v.photos[0];
+      // Boutons de tri : seulement les types présents dans le stock.
+      const presents = Object.keys(TYPES).filter(t => vehicles.some(v => v.type === t));
+      if (!presents.includes(filtre)) filtre = '';
+      document.getElementById('filtres').innerHTML = presents.length < 2 ? '' : ['', ...presents].map(t => `<button type="button" aria-pressed="${t === filtre}" onclick="filtrer('${t}')">${t ? TYPES[t] : TOUS} (${t ? vehicles.filter(v => v.type === t).length : vehicles.length})</button>`).join('');
+      const montres = vehicles.filter(v => !filtre || v.type === filtre).sort((a, b) => (a.vendu ? 1 : 0) - (b.vendu ? 1 : 0));
+      grid.innerHTML = montres.map(v => {
+        const photos = Object.values(v.photos || {}), mainPhoto = photos[0] || '';
         const priceHtml = v.vendu ? `<span class="sold-price">${Number(v.prix).toLocaleString()} €</span> ${L.sold}` : `${Number(v.prix).toLocaleString()} €`;
         return `
           <div class="card">
             <div class="card-img" onclick="showDetail('${v.id}')" style="cursor:pointer">
-              <img src="${mainPhoto}" alt="${v.marque} ${v.modele} ${v.annee} - ${L.photo}">
+              <div class="flou" style="background-image:url('${mainPhoto}')"></div>
+              <img loading="lazy" src="${mainPhoto}" alt="${v.marque} ${v.modele} ${v.annee} - ${L.photo}">
               ${v.vendu ? `<span class="sold-badge">${L.sold}</span>` : ''}
               ${TELEPHONE && !v.vendu ? `<span class="photo-num"><bdi dir="ltr">${NUMERO}</bdi></span>` : ''}
+              ${photos.length > 1 ? `<span class="photo-nb">📷 ${photos.length}</span>` : ''}
             </div>
             <div class="card-content">
               <div class="card-title" onclick="showDetail('${v.id}')" style="cursor:pointer">${v.marque} ${v.modele}</div>
-              <div class="specs">${refDe(v) ? `<span>Réf. ${refDe(v)}</span>` : ''}<span>${v.annee}</span><span dir="ltr">${v.km}</span></div>
+              <div class="specs">${TYPES[v.type] ? `<span class="type">${TYPES[v.type]}</span>` : ''}${refDe(v) ? `<span>Réf. ${refDe(v)}</span>` : ''}${v.annee ? `<span>${v.annee}</span>` : ''}${v.km ? `<span dir="ltr">${v.km}</span>` : ''}</div>
               <div class="price">${priceHtml}</div>
               <div class="card-actions">
                 <button class="btn btn-detail" onclick="showDetail('${v.id}')">${L.det}</button>
@@ -349,7 +369,7 @@
       if (!v) return;
       document.getElementById('grid-view').classList.add('hidden');
       document.getElementById('detail-view').classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTimeout(() => document.getElementById('detail-view').scrollIntoView({ block: 'start' }), 0);
       try { history.replaceState(null, '', refDe(v) ? '?ref=' + refDe(v) : location.pathname); } catch (e) {}
       let thumbsHtml = '';
       v.photos.forEach((photo, index) => {
@@ -357,15 +377,15 @@
       });
       document.getElementById('detail-content').innerHTML = `
         <div class="detail-page">
-          <h2>${v.marque} ${v.modele} (${v.annee})</h2>
+          <h2>${v.marque} ${v.modele}${v.annee ? ` (${v.annee})` : ''}</h2>
           <div class="gallery">
-            <div class="main-img" id="main-image-container"><img src="${v.photos[0]}" id="main-image">${TELEPHONE && !v.vendu ? `<span class="photo-num"><bdi dir="ltr">${NUMERO}</bdi></span>` : ''}</div>
+            <div class="main-img" id="main-image-container"><div class="flou" id="main-flou" style="background-image:url('${v.photos[0]}')"></div><img src="${v.photos[0]}" id="main-image">${TELEPHONE && !v.vendu ? `<span class="photo-num"><bdi dir="ltr">${NUMERO}</bdi></span>` : ''}</div>
             ${v.photos.length > 1 ? `<div class="thumbnails" id="thumbnails">${thumbsHtml}</div>` : ''}
           </div>
           <div class="specs-grid">
             ${refDe(v) ? `<div class="spec-item"><strong>${L.ref}</strong><span>${refDe(v)}</span></div>` : ''}
-            <div class="spec-item"><strong>${L.year}</strong><span>${v.annee}</span></div>
-            <div class="spec-item"><strong>${L.km}</strong><span dir="ltr">${v.km}</span></div>
+            <div class="spec-item"><strong>${L.year}</strong><span>${v.annee || '—'}</span></div>
+            <div class="spec-item"><strong>${L.km}</strong><span dir="ltr">${v.km || '—'}</span></div>
             <div class="spec-item"><strong>${L.fuel}</strong><span>${v.carburant || '—'}</span></div>
             <div class="spec-item"><strong>${L.gear}</strong><span>${v.boite || '—'}</span></div>
           </div>
@@ -378,6 +398,7 @@
     };
     window.changeMainImage = function(thumb, src) {
       document.getElementById('main-image').src = src;
+      document.getElementById('main-flou').style.backgroundImage = `url('${src}')`;
       document.querySelectorAll('.thumbnails img').forEach(img => img.classList.remove('active'));
       thumb.classList.add('active');
     };
