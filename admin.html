@@ -424,14 +424,45 @@
       catch (e) { prompt('Copie ce lien :', lien); }
     };
 
+    // Petite photo pour la liste du site : la page s'ouvre vite, même avec une connexion lente.
+    async function faireVignette(src) {
+      const img = new Image();
+      if (!src.startsWith('data:')) img.crossOrigin = 'anonymous';
+      img.src = src;
+      await img.decode();
+      const k = Math.min(1, 440 / img.naturalWidth, 340 / img.naturalHeight);
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+      x.drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', 0.72);
+    }
+
+    // La liste (vehicles) garde une petite photo ; les grandes sont rangées à part (photos) et chargées à la demande.
     async function saveVehicle(vehicle) {
       const { db, ref, set } = window.__fb;
-      await set(ref(db, 'vehicles/' + vehicle.id), vehicle);
+      let vignette = '';
+      try { vignette = await faireVignette(vehicle.photos[0]); } catch (e) { vignette = /^https:/.test(vehicle.photos[0]) ? vehicle.photos[0] : ''; }
+      if (vignette) {
+        await set(ref(db, 'photos/' + vehicle.id), vehicle.photos);
+        await set(ref(db, 'vehicles/' + vehicle.id), { ...vehicle, photos: [vignette], nbPhotos: vehicle.photos.length });
+      } else {
+        await set(ref(db, 'vehicles/' + vehicle.id), vehicle);
+      }
+    }
+
+    async function lirePhotos(v) {
+      if (!v.nbPhotos) return Object.values(v.photos || {});
+      const { db, ref, get } = window.__fb;
+      const p = Object.values((await get(ref(db, 'photos/' + v.id))).val() || {});
+      if (!p.length) throw new Error('photos introuvables');
+      return p;
     }
 
     async function deleteVehicleFromDB(id) {
       const { db, ref, remove } = window.__fb;
       await remove(ref(db, 'vehicles/' + id));
+      await remove(ref(db, 'photos/' + id));
     }
 
     async function updateVehicleFields(id, fields) {
@@ -550,7 +581,7 @@
           const img = new Image();
           img.src = await readFileAsDataURL(files[i]);
           await img.decode();
-          const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+          const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
           const c = document.createElement('canvas');
           c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
           c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
@@ -773,9 +804,11 @@
       clearForm();
     });
 
-    window.editVehicle = function (id) {
+    window.editVehicle = async function (id) {
       const v = vehicles.find(v => v.id === id);
       if (!v) return;
+      let grandes;
+      try { grandes = await lirePhotos(v); } catch (e) { alert('Les photos ne se chargent pas. Vérifie ta connexion et réessaie.'); return; }
       document.getElementById('type').value = v.type || 'autre';
       document.getElementById('marque').value = v.marque;
       document.getElementById('modele').value = v.modele;
@@ -787,7 +820,7 @@
       document.getElementById('vendu').checked = !!v.vendu;
       document.getElementById('description').value = v.description || '';
       document.getElementById('editId').value = v.id;
-      currentPhotos = [...(v.photos || [])];
+      currentPhotos = [...grandes];
       renderPhotoPreviews();
       afficherRef();
       window.scrollTo({ top: 0, behavior: 'smooth' });

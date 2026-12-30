@@ -290,15 +290,18 @@
       const debut = PHRASES[PAGE === 'fr' ? (navigator.language || 'fr').slice(0, 2).toLowerCase() : PAGE] || PHRASES.en;
       return `${debut} ${v.marque} ${v.modele}${v.annee ? ` (${v.annee})` : ''}` + (refDe(v) ? ` - Réf. ${refDe(v)}` : '');
     }
-    window.demanderAdam = id => { const v = vehicles.find(v => v.id === id); if (v && window.__ouvrirChat) window.__ouvrirChat(messageDe(v)); };
+    window.demanderAdam = id => { const v = vehicles.find(v => v.id === id); if (v && window.__ouvrirChat) window.__ouvrirChat(v.vendu ? `${PAREIL} : ${v.marque} ${v.modele}` : messageDe(v)); };
     function contactHtml(v) {
-      if (v.vendu) return '';
+      // Véhicule vendu : le client peut demander le même genre de véhicule.
+      if (v.vendu) return `<button type="button" class="btn btn-tel" onclick="demanderAdam('${v.id}')">💬 ${PAREIL}</button>`;
       return (WHATSAPP ? `<a class="btn btn-wa" href="${waLink(v)}" target="_blank" rel="noopener">WhatsApp</a>` : '')
         + (MESSENGER ? `<a class="btn btn-msg" href="https://m.me/${MESSENGER}?text=${encodeURIComponent(messageDe(v))}${refDe(v) ? '&ref=' + refDe(v) : ''}" target="_blank" rel="noopener">Messenger</a>` : '')
         + `<button type="button" class="btn btn-detail" onclick="demanderAdam('${v.id}')">💬 Chat</button>`
         + (WHATSAPP && APPEL_WHATSAPP ? `<a class="btn btn-wa-appel" href="https://wa.me/call/${WHATSAPP}" target="_blank" rel="noopener">Appel WhatsApp</a>` : '')
         + (TELEPHONE ? `<a class="btn btn-tel" href="tel:+${TELEPHONE}">${L.call} <bdi dir="ltr">${NUMERO}</bdi></a>` : '');
     }
+    const BIENTOT = "Bu araç satıldı. Yakında bu tür bir araç daha gelebilir: bize sorun.";
+    const PAREIL = "Benzerini arıyorum";
     const TOUS = "Tümü", TYPES = {"tracteur": "Çekici", "frigo": "Frigorifik", "benne": "Damperli", "caisse": "Kapalı kasa", "ampliroll": "Kancalı (hooklift)", "malaxeur": "Beton mikseri", "semi": "Yarı römork", "engin": "İş makinesi", "autre": "Diğer"};
     let filtre = '';
     window.filtrer = t => { filtre = t; renderGrid(); };
@@ -340,7 +343,7 @@
       document.getElementById('filtres').innerHTML = presents.length < 2 ? '' : ['', ...presents].map(t => `<button type="button" aria-pressed="${t === filtre}" onclick="filtrer('${t}')">${t ? TYPES[t] : TOUS} (${t ? vehicles.filter(v => v.type === t).length : vehicles.length})</button>`).join('');
       const montres = vehicles.filter(v => !filtre || v.type === filtre).sort((a, b) => (a.vendu ? 1 : 0) - (b.vendu ? 1 : 0));
       grid.innerHTML = montres.map(v => {
-        const photos = Object.values(v.photos || {}), mainPhoto = photos[0] || '';
+        const photos = Object.values(v.photos || {}), mainPhoto = photos[0] || '', nb = v.nbPhotos || photos.length;
         const priceHtml = v.vendu ? `<span class="sold-price">${Number(v.prix).toLocaleString()} €</span> ${L.sold}` : `${Number(v.prix).toLocaleString()} €`;
         return `
           <div class="card">
@@ -349,7 +352,7 @@
               <img loading="lazy" src="${mainPhoto}" alt="${v.marque} ${v.modele} ${v.annee} - ${L.photo}">
               ${v.vendu ? `<span class="sold-badge">${L.sold}</span>` : ''}
               ${TELEPHONE && !v.vendu ? `<span class="photo-num"><bdi dir="ltr">${NUMERO}</bdi></span>` : ''}
-              ${photos.length > 1 ? `<span class="photo-nb">📷 ${photos.length}</span>` : ''}
+              ${nb > 1 ? `<span class="photo-nb">📷 ${nb}</span>` : ''}
             </div>
             <div class="card-content">
               <div class="card-title" onclick="showDetail('${v.id}')" style="cursor:pointer">${v.marque} ${v.modele}</div>
@@ -371,16 +374,12 @@
       document.getElementById('detail-view').classList.remove('hidden');
       setTimeout(() => document.getElementById('detail-view').scrollIntoView({ block: 'start' }), 0);
       try { history.replaceState(null, '', refDe(v) ? '?ref=' + refDe(v) : location.pathname); } catch (e) {}
-      let thumbsHtml = '';
-      v.photos.forEach((photo, index) => {
-        thumbsHtml += `<img src="${photo}" onclick="changeMainImage(this, '${photo}')" class="${index === 0 ? 'active' : ''}">`;
-      });
       document.getElementById('detail-content').innerHTML = `
         <div class="detail-page">
           <h2>${v.marque} ${v.modele}${v.annee ? ` (${v.annee})` : ''}</h2>
           <div class="gallery">
-            <div class="main-img" id="main-image-container"><div class="flou" id="main-flou" style="background-image:url('${v.photos[0]}')"></div><img src="${v.photos[0]}" id="main-image">${TELEPHONE && !v.vendu ? `<span class="photo-num"><bdi dir="ltr">${NUMERO}</bdi></span>` : ''}</div>
-            ${v.photos.length > 1 ? `<div class="thumbnails" id="thumbnails">${thumbsHtml}</div>` : ''}
+            <div class="main-img" id="main-image-container"><div class="flou" id="main-flou" style="background-image:url('${Object.values(v.photos || {})[0] || ''}')"></div><img src="${Object.values(v.photos || {})[0] || ''}" alt="${v.marque} ${v.modele} ${v.annee} - ${L.photo}" id="main-image">${TELEPHONE && !v.vendu ? `<span class="photo-num"><bdi dir="ltr">${NUMERO}</bdi></span>` : ''}</div>
+            <div class="thumbnails" id="thumbnails"></div>
           </div>
           <div class="specs-grid">
             ${refDe(v) ? `<div class="spec-item"><strong>${L.ref}</strong><span>${refDe(v)}</span></div>` : ''}
@@ -390,12 +389,31 @@
             <div class="spec-item"><strong>${L.gear}</strong><span>${v.boite || '—'}</span></div>
           </div>
           <p class="detail-desc" dir="auto">${v.description || ''}</p>
-          ${v.vendu ? '' : `<p class="detail-desc"><small>${L.asis}</small></p>`}
+          ${v.vendu ? `<p class="detail-desc"><strong>${BIENTOT}</strong></p>` : `<p class="detail-desc"><small>${L.asis}</small></p>`}
           <div class="detail-price">${v.vendu ? L.sold : Number(v.prix).toLocaleString() + ' €'}</div>
           <div class="detail-contact">${contactHtml(v)}</div>
         </div>
       `;
+      montrerPhotos(v);
     };
+    // Grandes photos : chargées seulement quand le client ouvre le véhicule.
+    const PHOTOS = 'https://nordine-camions-default-rtdb.europe-west1.firebasedatabase.app/photos/';
+    let ouvert = '';
+    async function montrerPhotos(v) {
+      ouvert = v.id;
+      let liste = Object.values(v.photos || {});
+      if (v.nbPhotos) try { liste = Object.values(await (await fetch(PHOTOS + encodeURIComponent(v.id) + '.json')).json() || {}); } catch (e) {}
+      if (ouvert !== v.id || !liste.length) return;
+      const boite = document.getElementById('thumbnails');
+      boite.textContent = '';
+      if (liste.length > 1) liste.forEach((src, i) => {
+        const img = new Image();
+        img.src = src; img.alt = `${v.marque} ${v.modele} - photo ${i + 1}`; img.className = i ? '' : 'active';
+        img.onclick = () => changeMainImage(img, src);
+        boite.append(img);
+      });
+      document.getElementById('main-image').src = liste[0];
+    }
     window.changeMainImage = function(thumb, src) {
       document.getElementById('main-image').src = src;
       document.getElementById('main-flou').style.backgroundImage = `url('${src}')`;
