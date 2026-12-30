@@ -376,19 +376,14 @@
     let vehicles = [];
     let currentPhotos = []; // photos déjà validées, prêtes à être enregistrées avec le véhicule
 
+    async function recharger() {
+      vehicles = await lireFiches();
+      renderList();
+      afficherRef();
+    }
     async function loadData() {
-      const { db, ref, onValue } = window.__fb;
-      const vehiclesRef = ref(db, 'vehicles');
-
-      // Écoute en temps réel : dès qu'un changement arrive (le tien ou celui d'un autre onglet),
-      // la liste se met à jour automatiquement, sans recharger la page.
-      onValue(vehiclesRef, (snap) => {
-        const data = snap.val() || {};
-        vehicles = Object.values(data);
-        renderList();
-        afficherRef();
-        completerRefs();
-      });
+      try { await recharger(); await completerRefs(); }
+      catch (e) { document.getElementById('vehicleList').innerHTML = '<p style="color:#ff9b9b">La liste ne se charge pas. Vérifie ta connexion, puis recharge la page.</p>'; }
     }
 
     // ---------- Références : NC-101, NC-102... ----------
@@ -438,36 +433,38 @@
       return c.toDataURL('image/jpeg', 0.72);
     }
 
-    // La liste (vehicles) garde une petite photo ; les grandes sont rangées à part (photos) et chargées à la demande.
+    // Chaque véhicule a une petite « fiche » (texte + petite photo). Les grandes photos ne sont chargées qu'à la demande.
+    const BASE = 'https://nordine-camions-default-rtdb.europe-west1.firebasedatabase.app/vehicles';
+    const lire = async chemin => { const r = await fetch(BASE + chemin); if (!r.ok) throw new Error('Lecture ' + r.status); return r.json(); };
+    async function lireFiches() {
+      const cles = Object.keys(await lire('.json?shallow=true') || {}).sort();
+      const liste = await Promise.all(cles.map(async k => await lire('/' + encodeURIComponent(k) + '/fiche.json') || await lire('/' + encodeURIComponent(k) + '.json')));
+      return liste.filter(Boolean);
+    }
     async function saveVehicle(vehicle) {
       const { db, ref, set } = window.__fb;
       let vignette = '';
       try { vignette = await faireVignette(vehicle.photos[0]); } catch (e) { vignette = /^https:/.test(vehicle.photos[0]) ? vehicle.photos[0] : ''; }
-      if (vignette) {
-        await set(ref(db, 'photos/' + vehicle.id), vehicle.photos);
-        await set(ref(db, 'vehicles/' + vehicle.id), { ...vehicle, photos: [vignette], nbPhotos: vehicle.photos.length });
-      } else {
-        await set(ref(db, 'vehicles/' + vehicle.id), vehicle);
-      }
+      const { fiche, nbPhotos, ...v } = vehicle;
+      await set(ref(db, 'vehicles/' + v.id), { ...v, fiche: { ...v, photos: vignette ? [vignette] : [], nbPhotos: v.photos.length } });
+      await recharger();
     }
 
-    async function lirePhotos(v) {
-      if (!v.nbPhotos) return Object.values(v.photos || {});
-      const { db, ref, get } = window.__fb;
-      const p = Object.values((await get(ref(db, 'photos/' + v.id))).val() || {});
-      if (!p.length) throw new Error('photos introuvables');
-      return p;
-    }
+    const lirePhotos = async v => Object.values(await lire('/' + encodeURIComponent(v.id) + '/photos.json') || {});
 
     async function deleteVehicleFromDB(id) {
       const { db, ref, remove } = window.__fb;
       await remove(ref(db, 'vehicles/' + id));
-      await remove(ref(db, 'photos/' + id));
+      await recharger();
     }
 
     async function updateVehicleFields(id, fields) {
       const { db, ref, update } = window.__fb;
-      await update(ref(db, 'vehicles/' + id), fields);
+      const v = vehicles.find(v => v.id === id), tout = { ...fields };
+      if (v && v.nbPhotos) for (const k in fields) tout['fiche/' + k] = fields[k];
+      await update(ref(db, 'vehicles/' + id), tout);
+      Object.assign(v || {}, fields);
+      renderList();
     }
 
     function renderList() {

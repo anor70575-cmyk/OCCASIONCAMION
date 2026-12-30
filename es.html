@@ -233,25 +233,6 @@
     Nordine — Camiones y maquinaria usados<span class="hidden" data-besoin-tel> — <a data-tel href="#"></a><span class="hidden" data-besoin-wa> · <a data-wa href="#" target="_blank" rel="noopener">WhatsApp</a></span><span> · <a class="hidden" data-msg href="#" target="_blank" rel="noopener">Messenger</a></span></span>
     <br><span class="hidden" data-besoin-wa style="color: var(--gold-400); font-family: 'Oswald', sans-serif; letter-spacing: 0.03em;">Vendido en su estado actual, desde Francia.</span>
   </footer>
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
-    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
-    const firebaseConfig = {
-      apiKey: "AIzaSyD8uYtfLlpwwYQSRrDuqLbeHh2xFwmjxdE",
-      authDomain: "nordine-camions.firebaseapp.com",
-      databaseURL: "https://nordine-camions-default-rtdb.europe-west1.firebasedatabase.app",
-      projectId: "nordine-camions",
-      storageBucket: "nordine-camions.firebasestorage.app",
-      messagingSenderId: "762936570358",
-      appId: "1:762936570358:web:b635259828ca5cac5817d7"
-    };
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-    onValue(ref(db, 'vehicles'), (snapshot) => {
-      const data = snapshot.val() || {};
-      window.__setVehicles(Object.values(data));
-    });
-  </script>
   <script>
     // >>> NUMÉROS : écrire entre les guillemets, format '33612345678'. Vide = rien d'affiché.
     const PAGE = 'es', L = {"call": "Llamar", "load": "Cargando vehículos...", "none": "No hay vehículos por el momento.", "n1": "vehículo", "nn": "vehículos", "det": "Detalles", "ref": "Referencia", "year": "Año", "km": "Kilometraje", "fuel": "Combustible", "gear": "Caja de cambios", "sold": "VENDIDO", "asis": "Vendido en su estado actual, desde Francia.", "photo": "camión usado en venta en Francia"};
@@ -305,6 +286,14 @@
     const TOUS = "Todos", TYPES = {"tracteur": "Cabeza tractora", "frigo": "Frigorífico", "benne": "Volquete", "caisse": "Caja cerrada", "ampliroll": "Multilift (gancho)", "malaxeur": "Hormigonera", "semi": "Semirremolque", "engin": "Máquina de obra", "autre": "Otro"};
     let filtre = '';
     window.filtrer = t => { filtre = t; renderGrid(); };
+    // Chaque véhicule a une petite « fiche » (texte + petite photo). Les grandes photos ne sont chargées qu'à la demande.
+    const BASE = 'https://nordine-camions-default-rtdb.europe-west1.firebasedatabase.app/vehicles';
+    const lire = async chemin => { const r = await fetch(BASE + chemin); if (!r.ok) throw new Error('Lecture ' + r.status); return r.json(); };
+    async function lireFiches() {
+      const cles = Object.keys(await lire('.json?shallow=true') || {}).sort();
+      const liste = await Promise.all(cles.map(async k => await lire('/' + encodeURIComponent(k) + '/fiche.json') || await lire('/' + encodeURIComponent(k) + '.json')));
+      return liste.filter(Boolean);
+    }
     let vehicles = [];
     window.__setVehicles = function (list) {
       vehicles = list;
@@ -397,12 +386,11 @@
       montrerPhotos(v);
     };
     // Grandes photos : chargées seulement quand le client ouvre le véhicule.
-    const PHOTOS = 'https://nordine-camions-default-rtdb.europe-west1.firebasedatabase.app/photos/';
     let ouvert = '';
     async function montrerPhotos(v) {
       ouvert = v.id;
       let liste = Object.values(v.photos || {});
-      if (v.nbPhotos) try { liste = Object.values(await (await fetch(PHOTOS + encodeURIComponent(v.id) + '.json')).json() || {}); } catch (e) {}
+      if (v.nbPhotos) try { liste = Object.values(await lire('/' + encodeURIComponent(v.id) + '/photos.json') || {}); } catch (e) {}
       if (ouvert !== v.id || !liste.length) return;
       const boite = document.getElementById('thumbnails');
       boite.textContent = '';
@@ -487,6 +475,14 @@
         } catch (x) { p.textContent = t[4]; }
         clearTimeout(minuteur); ok.disabled = false; msgs.scrollTop = msgs.scrollHeight; txt.focus();
       };
+    })();
+  </script>
+  <script>
+    (async () => {
+      for (let essai = 0; essai < 3; essai++) {
+        try { window.__setVehicles(await lireFiches()); return; }
+        catch (e) { await new Promise(r => setTimeout(r, 2000)); }
+      }
     })();
   </script>
 </body>
